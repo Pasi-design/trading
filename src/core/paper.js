@@ -8,7 +8,8 @@ export function submit(p,signal,s=DEFAULTS,now=signal.time,prices={}){
  const q=structuredClone(p); const active=q.trades.filter(t=>['PENDING','OPEN'].includes(t.status));
  if(q.lastDay!==day(now)){q.lastDay=day(now);q.dayStart=equity(q,prices);}
  const eq=equity(q,prices);
- if(active.length>=s.maxPositions||eq<=q.dayStart*(1-s.dailyLoss/100)||q.trades.some(t=>t.id===signal.id||t.symbol===signal.symbol&&(t.sweepTime===signal.sweepTime||['PENDING','OPEN'].includes(t.status))))return q;
+ if(active.length>=s.maxPositions||eq<=q.dayStart*(1-s.dailyLoss/100)||q.trades.some(t=>t.id===signal.id||t.symbol===signal.symbol&&((t.sweepTime===signal.sweepTime&&t.setup===signal.setup)||['PENDING','OPEN'].includes(t.status))))return q;
+ if(q.trades.some(t=>t.symbol===signal.symbol&&now-t.submitted>=0&&now-t.submitted<(s.cooldown??15)*60000))return q;
  const entry=signal.entry,dist=Math.abs(entry-signal.stop);
  const risk=Math.min(eq*s.risk/100,eq*s.maxRisk/100-active.reduce((x,t)=>x+t.risk,0));
  const reserved=active.reduce((x,t)=>x+(t.fill??t.entry)*t.qty,0);
